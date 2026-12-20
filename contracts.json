@@ -1,0 +1,38 @@
+{
+  "version": "5.0.0",
+  "projectName": "Мій захист v5",
+  "syncRules": {
+    "driveSyncIntervalMs": 30000,
+    "offlineQueueDb": "miy_zakhyst_v5_db",
+    "offlineQueueStore": "sync_queue",
+    "evidenceHashAlgorithm": "SHA-256",
+    "maxRetryBackoffMs": 120000,
+    "requireUserConsentForLocation": true
+  },
+  "blockingStartStep": {
+    "id": "step_st18_start",
+    "title": "Стартова умова — перша дія (ст. 18 ЗУ «Про НП»)",
+    "blocksNextStepUntilOk": true,
+    "confirmButtonLabel": "ОК / Умову прийнято",
+    "checklist": [
+      "Представитися (ПІБ, звання, посада)",
+      "Показати нагрудний жетон на камеру",
+      "Пред'явити службове посвідчення у розгорнутому вигляді"
+    ]
+  },
+  "redFlagEventSchema": {
+    "eventId": "string (UUID)",
+    "timestampIso": "string (ISO-8601)",
+    "severity": "red | amber | green",
+    "category": "new_officer | whisper_hint | unlawful_demand | mic_shield_note | step_confirmed",
+    "legalRef": "string (e.g. ст. 18 ЗУ «Про НП», ст. 35 ЗУ «Про НП», ст. 264 КУпАП)",
+    "description": "string",
+    "officerIndex": "number (1, 2, ...)",
+    "sha256": "string (hex)"
+  },
+  "shieldMicStates": {
+    "idle": "Напівпрозора кнопка щит+мікрофон",
+    "recording": "Червоний стан — триває запис голосової нотатки",
+    "finished": "Блідо-зелений стан — «Запис закінчився»"
+  }
+}
