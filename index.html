@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#09111e" />
+  <title>Мій захист v5</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-512.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-512.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Persistent Top Header (Block 1) -->
+    <header class="top-bar">
+      <div class="brand">
+        <img src="./icons/icon-512.png" alt="Мій захист v5" class="brand-icon" />
+        <span>Мій Захист</span>
+      </div>
+      <div class="top-actions">
+        <button id="sosBtn" class="icon-btn sos-btn" aria-label="SOS" title="SOS / 102">SOS</button>
+        <button id="searchBtn" class="icon-btn" aria-label="Пошук законів" title="Пошук">🔍</button>
+        <button id="menuBtn" class="icon-btn" aria-label="Меню та налаштування" title="Меню">☰</button>
+      </div>
+    </header>
+
+    <!-- Thin Legal Quick-Filter Ribbon -->
+    <nav class="legal-ribbon" aria-label="Швидкі фільтри законів">
+      <button class="ribbon-chip active" data-law="constitution">Конституція</button>
+      <button class="ribbon-chip" data-law="np">Закон про НП</button>
+      <button class="ribbon-chip" data-law="pdr">ПДР / КУпАП</button>
+    </nav>
+
+    <!-- WELCOME SCREEN (Block 2) -->
+    <section id="welcomeScreen" class="screen active-screen">
+      <div class="welcome-grid">
+        <div class="card welcome-card" id="startCardTrigger">
+          <img src="./icons/icon-512.png" alt="Щит Мій захист v5" class="welcome-logo" />
+          <h1 class="welcome-title">ЦИФРОВИЙ ЗАХИСТ І ВЗАЄМОДІЯ З ПОЛІЦІЄЮ</h1>
+          <p class="welcome-sub">Натисніть, щоб почати активний захист, увімкнути фіксацію та отримати правову допомогу ШІ.</p>
+          <div class="welcome-actions">
+            <button id="installAndroidBtn" class="btn-secondary">ВСТАНОВИТИ ДЛЯ ANDROID</button>
+            <button id="iosPreviewBtn" class="btn-secondary">ВЕБ-ПЕРЕГЛЯД ДЛЯ IPHONE</button>
+            <button id="startProtectionBtn" class="btn-gold">ПОЧАТИ</button>
+          </div>
+          <p id="installHint" class="install-hint hidden"></p>
+        </div>
+
+        <!-- Desktop QR Card (>= 920px) -->
+        <aside class="card qr-card" id="desktopQrCard">
+          <h2 class="card-title">ВІДКРИТИ НА СМАРТФОНІ</h2>
+          <p class="card-sub">Відскануйте QR-код камерою телефону для швидкого запуску PWA.</p>
+          <canvas id="qrCanvas" width="180" height="180" class="qr-canvas"></canvas>
+          <div id="qrUrlLabel" class="qr-url"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- MAIN WORKSPACE SCREEN -->
+    <main id="workspaceScreen" class="screen">
+      <!-- Compact Camera Panel -->
+      <section class="card camera-card">
+        <div class="camera-status-row">
+          <span id="recIndicator" class="rec-dot">● ГОТОВО • 00:00</span>
+          <span id="syncIndicator" class="sync-badge">Офлайн-черга: 0</span>
+        </div>
+        <div class="camera-preview">
+          <video id="cameraVideo" autoplay muted playsinline></video>
+          <div id="cameraPlaceholder" class="camera-placeholder">Камера готова до фіксації</div>
+        </div>
+        <div class="camera-controls">
+          <button id="toggleCameraBtn" class="btn-secondary">Увімкнути камеру</button>
+          <button id="exportShaBtn" class="btn-gold">Протокол SHA-256</button>
+        </div>
+      </section>
+
+      <!-- Blocking Start Condition / Step Flow Card -->
+      <section class="card start-condition-card">
+        <div class="card-header-row">
+          <h2 id="stepTitle" class="card-title">СТАРТОВА УМОВА — ПЕРША ДІЯ</h2>
+          <span id="progressCounter" class="progress-badge">0 З 3 ВИКОНАНО</span>
+        </div>
+        <p id="stepSub" class="card-sub">Рух далі заблоковано, доки поліцейський особисто не виконає ст. 18 ЗУ «Про НП»:</p>
+        <ul class="checklist" id="startChecklist">
+          <li><label><input type="checkbox" class="step-check" /> Представився (ПІБ, звання, посада)</label></li>
+          <li><label><input type="checkbox" class="step-check" /> Показав нагрудний жетон на відео</label></li>
+          <li><label><input type="checkbox" class="step-check" /> Пред'явив посвідчення у розгорнутому вигляді</label></li>
+        </ul>
+        <button id="confirmOkBtn" class="btn-gold" disabled>✓ ОК / УМОВУ ПРИЙНЯТО</button>
+      </section>
+
+      <!-- Law Hint Ribbon Output -->
+      <section class="card law-card">
+        <div class="card-header-row">
+          <h3 id="lawCardTitle" class="card-title">ШПАРГАЛКА • Конституція України</h3>
+          <button id="speakHintBtn" class="chip-btn">🔊 Озвучити</button>
+        </div>
+        <p id="lawCardBody" class="card-sub">ст. 59 — право на професійну правничу допомогу. ст. 63 — право не свідчити проти себе.</p>
+      </section>
+
+      <!-- Friend-Attorney Block + Shield Mic Right Side -->
+      <section class="card attorney-card">
+        <div class="card-header-row">
+          <h3 class="card-title">ДРУГ-АДВОКАТ • Простою мовою</h3>
+          <button id="shieldMicBtn" class="shield-mic-btn" data-state="idle" aria-label="Голосова нотатка Щит">
+            <span>🛡️🎤</span>
+            <span id="shieldMicLabel">Нотатка</span>
+          </button>
+        </div>
+        <p id="attorneyHint" class="attorney-text">
+          «Добрий день. Представтесь, будь ласка, покажіть посвідчення та назвіть причину зупинки. Я фіксую нашу розмову на камеру.»
+        </p>
+        <div class="attorney-actions">
+          <button id="newOfficerBtn" class="btn-secondary">+ Новий поліцейський</button>
+          <button id="whisperFlagBtn" class="btn-danger-outline">⚠ Шепіт / підказка</button>
+        </div>
+      </section>
+
+      <!-- Other Demands (Backup) -->
+      <section class="card backup-card">
+        <div class="card-header-row">
+          <h3 class="card-title">ІНШІ ВИМОГИ</h3>
+          <span id="lockBadge" class="lock-badge">🔒 Пауза до ст. 18</span>
+        </div>
+        <div class="log-preview" id="logPreview"></div>
+      </section>
+
+      <footer class="bottom-bar">
+        <button id="sosBottomBtn" class="btn-secondary">102 / Адвокат</button>
+        <button id="finishStopBtn" class="btn-gold">Мене відпустили</button>
+      </footer>
+    </main>
+
+    <!-- FINAL SCREEN: Щасливої дороги! -->
+    <section id="finalScreen" class="screen">
+      <div class="card final-card">
+        <img src="./icons/icon-512.png" alt="Завершено" class="welcome-logo" />
+        <h1 class="final-title">ЩАСЛИВОЇ ДОРОГИ!</h1>
+        <p class="card-sub">Усі умови виконано • Сесію завершено</p>
+        <div class="final-summary" id="finalSummary"></div>
+        <div class="welcome-actions">
+          <button id="finalExportBtn" class="btn-gold">💾 Зберегти протокол / відео (SHA-256)</button>
+          <button id="finalComplaintBtn" class="btn-secondary">⚖ Оскаржити / Подати скаргу</button>
+          <button id="backToStartBtn" class="btn-secondary">↻ Закрити і повернутися на старт</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: SOS / 102 -->
+  <div id="sosModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-header-row">
+        <h3 class="card-title">SOS • 102 ТА АДВОКАТ</h3>
+        <button class="icon-btn modal-close" data-close="sosModal">✕</button>
+      </div>
+      <p class="card-sub">Під час виклику 102 спокійно назвіть: місце/координати, номер екіпажу, суть порушення (відмова показати жетон/посвідчення, тиск).</p>
+      <div class="form-group">
+        <label for="lawyerPhoneInput">Номер власного адвоката:</label>
+        <input id="lawyerPhoneInput" type="tel" placeholder="+380 (XX) XXX-XX-XX" class="text-input" />
+        <button id="saveLawyerBtn" class="btn-secondary">Зберегти номер</button>
+      </div>
+      <div class="modal-actions">
+        <a href="tel:102" class="btn-gold link-btn">📞 Викликати 102</a>
+        <a id="callLawyerLink" href="tel:0800213103" class="btn-secondary link-btn">☎ БПД / Адвокат</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Search Laws -->
+  <div id="searchModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-header-row">
+        <h3 class="card-title">🔍 ПОШУК ЗАКОНІВ (ОФЛАЙН)</h3>
+        <button class="icon-btn modal-close" data-close="searchModal">✕</button>
+      </div>
+      <input id="lawSearchInput" type="search" placeholder="Наприклад: 18, 35, 268, документи, огляд..." class="text-input" />
+      <div id="searchResults" class="search-results"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Menu / Settings -->
+  <div id="menuModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-header-row">
+        <h3 class="card-title">☰ МЕНЮ ТА НАЛАШТУВАННЯ</h3>
+        <button class="icon-btn modal-close" data-close="menuModal">✕</button>
+      </div>
+      <ul class="menu-list">
+        <li><label><input type="checkbox" id="toggleGps" checked /> Постійний GPS-трекінг у протоколі</label></li>
+        <li><label><input type="checkbox" id="toggleTts" checked /> Голосові підказки ШІ (uk-UA)</label></li>
+        <li><label><input type="checkbox" id="toggleSha" checked /> Цифровий підпис SHA-256</label></li>
+      </ul>
+      <div class="modal-actions">
+        <button id="menuExportBtn" class="btn-gold">Експорт SHA-256</button>
+        <button id="menuWelcomeBtn" class="btn-secondary">На вітальний екран</button>
+      </div>
+      <p class="card-sub" style="margin-top:8px;text-align:center;">Версія PWA v5.0.0 • Мій захист v5</p>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
