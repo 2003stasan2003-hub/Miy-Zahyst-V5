@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#09111e" />
+  <title>Мій захист v5</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-512.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-512.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Block 1: Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <img src="./icons/icon-512.png" alt="Мій захист v5" class="brand-icon" />
+        <span>Мій Захист</span>
+      </div>
+      <div class="top-actions">
+        <button id="sosBtn" class="icon-btn sos-btn" aria-label="SOS" title="SOS / 102">SOS</button>
+        <button id="searchBtn" class="icon-btn" aria-label="Пошук" title="Пошук">🔍</button>
+        <button id="menuBtn" class="icon-btn" aria-label="Меню" title="Меню">☰</button>
+      </div>
+    </header>
+
+    <!-- Thin Legal Quick-Filter Ribbon -->
+    <nav class="legal-ribbon" aria-label="Швидкі фільтри законів">
+      <button class="ribbon-chip active" data-law="constitution">Конституція</button>
+      <button class="ribbon-chip" data-law="np">Закон про НП</button>
+      <button class="ribbon-chip" data-law="pdr">ПДР / КУпАП</button>
+    </nav>
+
+    <!-- Main View -->
+    <main id="mainView" class="view">
+      <!-- Single Compact Camera Panel -->
+      <section class="card camera-card">
+        <div class="camera-status-row">
+          <span id="recIndicator" class="rec-dot">● ГОТОВО • 00:00</span>
+          <span id="syncIndicator" class="sync-badge">Офлайн-черга: 0</span>
+        </div>
+        <div class="camera-preview" id="cameraPreview">
+          <video id="cameraVideo" autoplay muted playsinline></video>
+          <div id="cameraPlaceholder" class="camera-placeholder">Камера готова до фіксації</div>
+        </div>
+        <div class="camera-controls">
+          <button id="toggleCameraBtn" class="btn-secondary">Увімкнути камеру</button>
+          <button id="exportShaBtn" class="btn-gold">Протокол SHA-256</button>
+        </div>
+      </section>
+
+      <!-- Blocking Start Condition Card -->
+      <section class="card start-condition-card" id="startConditionCard">
+        <div class="card-header-row">
+          <h2 class="card-title">СТАРТОВА УМОВА — ПЕРША ДІЯ</h2>
+          <span id="progressCounter" class="progress-badge">0 З 3 ВИКОНАНО</span>
+        </div>
+        <p class="card-sub">Рух далі заблоковано, доки поліцейський особисто не виконає ст. 18 ЗУ «Про НП»:</p>
+        <ul class="checklist" id="startChecklist">
+          <li><label><input type="checkbox" class="step-check" /> Представився (ПІБ, звання, посада)</label></li>
+          <li><label><input type="checkbox" class="step-check" /> Показав нагрудний жетон на відео</label></li>
+          <li><label><input type="checkbox" class="step-check" /> Пред'явив посвідчення у розгорнутому вигляді</label></li>
+        </ul>
+        <button id="confirmOkBtn" class="btn-gold" disabled>✓ ОК / УМОВУ ПРИЙНЯТО</button>
+      </section>
+
+      <!-- Friend-Attorney Block -->
+      <section class="card attorney-card">
+        <div class="card-header-row">
+          <h3 class="card-title">ДРУГ-АДВОКАТ • Простою мовою</h3>
+        </div>
+        <p id="attorneyHint" class="attorney-text">
+          «Добрий день. Представтесь, будь ласка, покажіть посвідчення та назвіть причину зупинки. Я фіксую нашу розмову на камеру.»
+        </p>
+        <div class="attorney-actions">
+          <button id="newOfficerBtn" class="btn-secondary">+ Новий поліцейський</button>
+          <button id="whisperFlagBtn" class="btn-danger-outline">⚠ Шепіт / підказка</button>
+        </div>
+      </section>
+
+      <!-- Translucent Floating Shield + Mic Toggle -->
+      <div class="shield-mic-wrap">
+        <button id="shieldMicBtn" class="shield-mic-btn" data-state="idle" aria-label="Голосова нотатка Щит">
+          <span class="mic-icon">🛡️🎤</span>
+          <span id="shieldMicLabel">Нотатка</span>
+        </button>
+      </div>
+
+      <!-- Other Demands (Backup) -->
+      <section class="card backup-card">
+        <div class="card-header-row">
+          <h3 class="card-title">ІНШІ ВИМОГИ</h3>
+          <span id="lockBadge" class="lock-badge">🔒 Пауза до ст. 18</span>
+        </div>
+        <div class="log-preview" id="logPreview"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="bottom-bar">
+      <button id="sosBottomBtn" class="btn-secondary">102 / Адвокат</button>
+      <button id="finishStopBtn" class="btn-gold">Завершити зупинку</button>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
