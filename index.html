@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0A1322">
+  <title>Мій захист v5</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left" id="brandHomeBtn" title="На головну">
+      <img src="./icons/icon-192.svg" alt="Мій захист v5" class="header-logo">
+      <span class="header-title">Мій захист v5</span>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="sos-pill" id="openSosBtn">SOS</button>
+      <button type="button" class="icon-btn" id="openQrBtn" title="QR-код">QR</button>
+      <button type="button" class="icon-btn" id="openLawSearchBtn" title="Пошук законів">🔍</button>
+      <button type="button" class="icon-btn" id="openMenuBtn" title="Меню">
+        ☰
+        <span class="update-dot hidden" id="menuUpdateDot"></span>
+      </button>
+    </div>
+  </header>
+
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <nav id="drawerPanel" class="drawer-panel hidden" aria-label="Головне меню">
+    <div class="drawer-brand">
+      <img src="./icons/icon-192.svg" alt="" width="28" height="28">
+      <span>Мій захист v5</span>
+    </div>
+    <button type="button" class="drawer-item active" data-nav="workView">🏠 Головний екран</button>
+    <button type="button" class="drawer-item" data-nav="advocateView">🎙 Друг-адвокат (Офлайн)</button>
+    <button type="button" class="drawer-item" data-nav="settingsView">
+      <span>⚙️ Налаштування</span>
+      <span class="update-badge hidden" id="drawerUpdateBadge">Нова</span>
+    </button>
+    <button type="button" class="drawer-item" data-nav="logView">📂 Журнал SHA-256</button>
+    <button type="button" class="drawer-item" id="drawerOpenLawsBtn">⚖️ Закони та норми</button>
+    <button type="button" class="drawer-item" id="drawerOpenQrBtn">📲 Поділитися QR</button>
+    <button type="button" class="drawer-item" data-nav="startView">🔄 Стартовий екран</button>
+  </nav>
+
+  <div class="app-shell">
+    <main class="app-main" style="padding:0; max-width:none;">
+      <!-- START VIEW -->
+      <section id="startView" class="view-section">
+        <div class="start-card" id="startProtectionCard">
+          <img src="./icons/icon-192.svg" alt="Щит Мій захист v5" class="start-shield">
+          <h1>Цифровий захист і взаємодія з поліцією</h1>
+          <p>Натисніть, щоб одразу запитати дозволи (камера, мікрофон, GPS) та запустити монолітний захист v5.0.</p>
+        </div>
+        <div id="installStatusBanner" class="install-banner hidden"></div>
+        <div class="start-buttons">
+          <button type="button" class="btn btn-gold btn-lg" id="startProtectionBtn">▶ ПОЧАТИ ЗАХИСТ</button>
+          <button type="button" class="btn btn-outline" id="openAdvocateFromStartBtn">🎙 ДРУГ-АДВОКАТ (ОФЛАЙН-ДІАЛОГ)</button>
+          <button type="button" class="btn btn-outline" id="installPwaBtn">📲 ВСТАНОВИТИ ДОДАТОК (PWA)</button>
+          <button type="button" class="btn btn-outline" id="openQrFromStartBtn">🔗 ВІДКРИТИ НА СМАРТФОНІ (QR-КОД)</button>
+        </div>
+      </section>
+
+      <!-- MAIN WORK VIEW (Unified single-screen v5.0 flow) -->
+      <section id="workView" class="view-section hidden">
+        <div class="camera-card">
+          <div class="camera-viewport">
+            <video id="mainCameraVideo" class="camera-video" autoplay playsinline muted></video>
+            <div id="mainCamFallback" class="cam-fallback">Камера готова — натисніть REC для старту запису</div>
+            <span class="rec-badge"><span class="rec-dot" id="mainRecDot"></span><span id="mainTimerText">00:00</span></span>
+          </div>
+          <div class="cam-controls-bar">
+            <button type="button" class="cam-mini-btn" id="toggleRecBtn">● REC Старт/Стоп</button>
+            <button type="button" class="cam-mini-btn" id="switchCamBtn">⇄ Змінити камеру</button>
+            <button type="button" class="cam-mini-btn" id="snapEvidenceBtn">📷 Кадр + SHA-256</button>
+            <button type="button" class="cam-mini-btn" id="toggleAntistressBtn">🌊 Антистрес: OFF</button>
+          </div>
+        </div>
+
+        <!-- Monolithic Condition Block (NO checkboxes!) -->
+        <div class="card card-gold" id="monolithicBlockCard">
+          <div class="card-header">
+            <span class="card-title" id="stageHeaderTitle">Етап 1 — Стартова умова</span>
+            <span id="stageProgressCounter" style="font-size:0.78rem; color:#FACC15; font-weight:700;">0 / 3</span>
+          </div>
+
+          <div class="question-box">
+            <div class="question-label">Поточна ситуація / співрозмовник:</div>
+            <div class="question-text" id="activeQuestionDisplay">Натискайте на кожен блок нижче: виконано — зелений, не виконано — залишається червоним.</div>
+            <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" id="dictateQuestionBtn">🎙 Сказати голосом</button>
+              <button type="button" class="btn btn-outline btn-sm" id="newOfficerBtn">👮 Новий співрозмовник (з нуля)</button>
+            </div>
+          </div>
+
+          <!-- Stage 2 Role Choice (shown on stage 2) -->
+          <div id="roleChoiceBox" class="hidden">
+            <p style="font-size:0.82rem; color:#94A3B8; margin-bottom:8px;">Оберіть сценарій, щоб побачити покрокові дії:</p>
+            <div class="choice-grid">
+              <button type="button" class="choice-btn active" id="roleDriverBtn">👤 Якщо порушив я</button>
+              <button type="button" class="choice-btn police" id="rolePoliceBtn">🚨 Якщо порушив поліцейський</button>
+            </div>
+          </div>
+
+          <div class="monolithic-list" id="monolithicListContainer"></div>
+
+          <button type="button" class="btn btn-gold btn-lg" id="bigOkNextBtn">✓ ОК, ПРОДОВЖУЄМО</button>
+        </div>
+
+        <!-- Quick Legal Scenarios & Articles -->
+        <div class="card">
+          <div class="card-header"><span class="card-title">Швидкі сценарії (поліція / ТЦК)</span></div>
+          <div class="chips-row" id="typicalQuestionsRow"></div>
+        </div>
+
+        <div class="chips-row" id="quickLawChipsRow">
+          <button type="button" class="chip" data-open-law="np18">стаття 18, пункт 1</button>
+          <button type="button" class="chip" data-open-law="np35">стаття 35, пункт 1</button>
+          <button type="button" class="chip" data-open-law="np34">стаття 34, пункт 1</button>
+          <button type="button" class="chip" data-open-law="kupap251">стаття 251, пункт 1</button>
+          <button type="button" class="chip" data-open-law="kupap268">стаття 268, пункт 1</button>
+          <button type="button" class="chip" data-open-law="ku63">стаття 63, пункт 1</button>
+        </div>
+
+        <!-- Mini Advocate Assistant -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Друг-адвокат • Простими словами</span>
+            <span id="shieldMicStatus" style="font-size:0.75rem; color:#94A3B8;">Щит-мікрофон: готовий</span>
+          </div>
+          <div class="tabs-row" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="advice">Порада</button>
+            <button type="button" class="tab-btn" data-tab="say">Що сказати</button>
+            <button type="button" class="tab-btn" data-tab="whisper">Шепіт збоку</button>
+            <button type="button" class="tab-btn" data-tab="docs">Документи</button>
+            <button type="button" class="tab-btn" data-tab="court">Суд / Скарга</button>
+          </div>
+          <p class="advocate-text" id="advocateAdviceText"></p>
+          <div class="advocate-actions">
+            <button type="button" class="btn btn-gold btn-sm" id="speakAdviceBtn">🔊 Озвучити (uk-UA)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="openFullAdvocateBtn">💬 Відкрити чат (Офлайн)</button>
+          </div>
+        </div>
+
+        <div class="action-grid-2">
+          <button type="button" class="btn btn-danger" id="call102Btn">📞 Викликати 102</button>
+          <button type="button" class="btn btn-outline" id="saveShaSnapshotBtn">🔐 Зафіксувати SHA-256</button>
+        </div>
+      </section>
+
+      <!-- DEDICATED OFFLINE ADVOCATE Q&A VIEW -->
+      <section id="advocateView" class="view-section hidden">
+        <div class="card card-gold">
+          <div class="card-header">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button type="button" class="btn btn-outline btn-sm" data-nav="workView">← Назад</button>
+              <span class="card-title">Друг-адвокат (Офлайн)</span>
+            </div>
+            <span class="offline-pill"><span class="offline-dot"></span>Без інтернету</span>
+          </div>
+
+          <div class="chat-area" id="advocateChatArea"></div>
+          <div class="chips-row" id="advocateQuickScenarios" style="margin-top:10px;"></div>
+
+          <button type="button" class="advocate-mic-hero" id="advocateHeroMicBtn" title="Натисніть і скажіть своїми словами">🎙</button>
+          <p id="advocateMicHint" style="text-align:center; font-size:0.78rem; color:#FACC15; margin-bottom:6px;">
+            Натисніть і скажіть своїми словами
+          </p>
+
+          <div class="advocate-input-bar">
+            <input type="text" id="advocateTextInput" class="field-input" style="margin-bottom:0;" placeholder="Або напишіть: багажник, ТЦК, права, докази...">
+            <button type="button" class="btn btn-gold btn-sm" id="advocateSendBtn">Відповідь</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- FINISH VIEW -->
+      <section id="finishView" class="view-section hidden">
+        <div class="card card-gold" style="text-align:center;">
+          <img src="./icons/icon-finish-green.svg" alt="Щасливої дороги" width="88" height="88" style="margin-bottom:10px;">
+          <h2 style="color:#FACC15; margin-bottom:6px;">ЩАСЛИВОЇ ДОРОГИ!</h2>
+          <p style="font-size:0.88rem; color:#94A3B8; margin-bottom:12px;">Усі умови пройдено • Сесію зафіксовано локально</p>
+          <div id="finishSummaryBox" style="text-align:left; background:#0A1322; padding:12px; border-radius:10px; font-size:0.85rem; margin-bottom:12px;"></div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button type="button" class="btn btn-gold" id="exportProtocolJsonBtn">💾 Зберегти протокол (JSON / SHA-256)</button>
+            <button type="button" class="btn btn-outline" id="openComplaintModalBtn">⚖️ Оскаржити / Подати скаргу</button>
+            <button type="button" class="btn btn-green" id="returnToStartBtn">🔄 На старт (нова поїздка)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- FULL v5.0 SETTINGS VIEW -->
+      <section id="settingsView" class="view-section hidden">
+        <div class="card">
+          <div class="card-header"><span class="card-title">1. Профіль і адвокат</span></div>
+          <label class="field-label" for="driverNameInput">ПІБ водія</label>
+          <input type="text" id="driverNameInput" class="field-input" placeholder="Введіть ваше ім'я">
+          <label class="field-label" for="lawyerPhoneInput">Номер власного адвоката</label>
+          <input type="tel" id="lawyerPhoneInput" class="field-input" placeholder="+380...">
+          <p style="font-size:0.78rem; color:#94A3B8;">Гаряча лінія БПД: 0 800 213 103 (безкоштовно)</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">2. Запис і камери</span></div>
+          <div class="setting-row">
+            <div><div class="setting-title">Автостарт запису при вході</div><div class="setting-sub">Запитувати камеру та мікрофон одразу</div></div>
+            <input type="checkbox" id="setAutoRec" class="switch-input" checked>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-title">Зберігати фрагменти локально</div><div class="setting-sub">Журнал та метадані в пам'яті пристрою</div></div>
+            <input type="checkbox" id="setSaveChunks" class="switch-input" checked>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">3. GPS і Google Диск</span></div>
+          <div class="setting-row">
+            <div><div class="setting-title">Постійний GPS-трекінг</div><div class="setting-sub">Запис точних координат у протокол</div></div>
+            <input type="checkbox" id="setGps" class="switch-input" checked>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-title">Офлайн-буферизація</div><div class="setting-sub">Зберігати події при втраті зв'язку</div></div>
+            <input type="checkbox" id="setOfflineBuf" class="switch-input" checked>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">4. Дзвінки, антистрес і голос</span></div>
+          <div class="setting-row">
+            <div><div class="setting-title">Нагадування «Не турбувати»</div><div class="setting-sub">Підказка під час активного запису</div></div>
+            <input type="checkbox" id="setDnd" class="switch-input" checked>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-title">Голосові підказки ШІ (uk-UA)</div><div class="setting-sub">Автоматичне озвучення рекомендацій</div></div>
+            <input type="checkbox" id="setVoiceTts" class="switch-input" checked>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-title">Цифровий підпис SHA-256</div><div class="setting-sub">Криптографічний хеш для кожного запису</div></div>
+            <input type="checkbox" id="setSha256" class="switch-input" checked>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-gold" id="saveSettingsBtn">💾 Зберегти всі налаштування</button>
+
+        <div class="card" id="updateSection">
+          <div class="card-header">
+            <span class="card-title">Оновлення додатку</span>
+            <span id="updateBadge" class="update-badge hidden">Нова версія</span>
+          </div>
+          <p style="font-size:0.85rem; margin-bottom:6px;">Поточна версія: <strong id="currentVersionLabel">Мій захист v5.0.0</strong></p>
+          <p id="updateStatusText" style="font-size:0.82rem; color:#94A3B8; margin-bottom:10px;">
+            Оновлення не скидає профіль, номер адвоката та журнал SHA-256.
+          </p>
+          <div class="action-grid-2" style="margin-bottom:8px;">
+            <button type="button" id="checkUpdateBtn" class="btn btn-outline">🔍 Перевірити версію</button>
+            <button type="button" id="applyAppUpdateBtn" class="btn btn-gold" disabled>Оновити додаток</button>
+          </div>
+          <p id="updateGuardHint" style="font-size:0.75rem; color:#94A3B8;">
+            Під час активного REC оновлення заблоковано запобіжником.
+          </p>
+        </div>
+
+        <button type="button" class="btn btn-outline" data-nav="workView">← Повернутися до роботи</button>
+      </section>
+
+      <!-- LOG VIEW -->
+      <section id="logView" class="view-section hidden">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Журнал подій та SHA-256</span>
+            <button type="button" class="btn btn-outline btn-sm" id="exportLogFromViewBtn">Експорт JSON</button>
+          </div>
+          <div id="journalListContainer"></div>
+        </div>
+        <button type="button" class="btn btn-outline" data-nav="workView">← Повернутися до роботи</button>
+      </section>
+    </main>
+
+    <aside class="desktop-qr-companion card">
+      <div class="card-header"><span class="card-title">QR-перехід на смартфон</span></div>
+      <div class="qr-canvas-wrap"><canvas id="desktopQrCanvas" width="210" height="210"></canvas></div>
+      <p id="desktopQrUrl" style="font-size:0.72rem; color:#94A3B8; word-break:break-all; text-align:center;"></p>
+    </aside>
+  </div>
+
+  <button type="button" class="floating-mic-btn" id="floatingMicBtn" title="Щит-мікрофон (перетягується)">🛡🎙</button>
+
+  <footer class="app-footer">
+    © 2026 • Мій захист v5.0 • Локальна офлайн-фіксація SHA-256
+  </footer>
+
+  <!-- LAW MODAL -->
+  <div id="lawViewerModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="lawModalTitle">Норма закону</h3>
+        <button type="button" class="icon-btn" id="closeLawModalBtn">✕</button>
+      </div>
+      <p id="lawModalBody" style="font-size:0.9rem; white-space:pre-line; margin-bottom:14px;"></p>
+      <div class="action-grid-2">
+        <button type="button" class="btn btn-gold btn-sm" id="speakLawModalBtn">🔊 Озвучити</button>
+        <button type="button" class="btn btn-outline btn-sm" id="closeLawModalBottomBtn">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOS MODAL -->
+  <div id="sosModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>SOS — Правила дзвінка 102</h3>
+        <button type="button" class="icon-btn" id="closeSosModalBtn">✕</button>
+      </div>
+      <p style="font-size:0.85rem; color:#94A3B8; margin-bottom:10px;">
+        1. Назвіть точну адресу/координати. 2. Зафіксуйте номер екіпажу. 3. Повідомте про відеозапис. 4. За потреби збережіть сегмент запису.
+      </p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="btn btn-outline" id="saveClipBeforeCallBtn">💾 Зберегти шматок запису (SHA-256)</button>
+        <a class="btn btn-danger" href="tel:102">📞 Поліція — 102</a>
+        <a class="btn btn-outline" href="tel:0800213103">⚖️ БПД (0 800 213 103)</a>
+        <a class="btn btn-gold" id="callSavedLawyerLink" href="tel:">🛡️ Мій адвокат</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR MODAL -->
+  <div id="qrShareModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>QR-код додатку (офлайн)</h3>
+        <button type="button" class="icon-btn" id="closeQrModalBtn">✕</button>
+      </div>
+      <div class="qr-canvas-wrap"><canvas id="modalQrCanvas" width="220" height="220"></canvas></div>
+      <p id="qrUrlText" style="font-size:0.75rem; word-break:break-all; color:#94A3B8; text-align:center; margin-bottom:10px;"></p>
+      <div class="action-grid-2">
+        <button type="button" class="btn btn-gold btn-sm" id="copyQrUrlBtn">📋 Копіювати URL</button>
+        <button type="button" class="btn btn-outline btn-sm" id="downloadQrPngBtn">⬇️ Скачати PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPLAINT MODAL -->
+  <div id="complaintModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Шаблон скарги</h3>
+        <button type="button" class="icon-btn" id="closeComplaintModalBtn">✕</button>
+      </div>
+      <textarea id="complaintTextArea" class="field-input" rows="8"></textarea>
+      <button type="button" class="btn btn-gold" id="copyComplaintBtn">📋 Копіювати текст скарги</button>
+    </div>
+  </div>
+
+  <script src="./laws_db.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
