@@ -1,46 +1,32 @@
 {
-  "name": "Мій захист v5 — Особистий правовий та безпековий захист",
+  "name": "Мій захист v5",
   "short_name": "Мій захист v5",
-  "id": "./index.html",
-  "lang": "uk-UA",
-  "dir": "ltr",
-  "description": "Офлайн-PWA правового захисту водія версії 5.0: монолітні покрокові блоки без чекбоксів, автономний Друг-адвокат, база законів та сценаріїв (поліція/ТЦК), журнал SHA-256, антистрес-синтезатор та офлайн QR_ENGINE.",
+  "description": "Правовий щит водія • Офлайн-фіксація, SHA-256 протокол та юридичний супровід.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#09111e",
-  "theme_color": "#0A1322",
+  "theme_color": "#09111e",
+  "lang": "uk-UA",
   "icons": [
     {
-      "src": "./icons/icon-192.svg",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icons/icon-512.svg",
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Друг-адвокат (Офлайн)",
-      "short_name": "Адвокат",
-      "url": "./index.html#advocate"
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
-      "name": "Подача скарги",
-      "short_name": "Скарга",
-      "url": "./index.html#complaint"
-    },
-    {
-      "name": "Пошук законів",
-      "short_name": "Закони",
-      "url": "./index.html#laws"
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
