@@ -49,64 +49,68 @@
       <!-- START VIEW -->
       <section id="startView" class="view-section">
         <div class="start-card" id="startProtectionCard">
-          <img src="./icons/icon-192.svg" alt="Щит" class="start-shield">
+          <img src="./icons/icon-192.svg" alt="Щит Мій захист v5" class="start-shield">
           <h1>Цифровий захист і взаємодія з поліцією</h1>
-          <p>Натисніть, щоб запустити двокамерну фіксацію, антистрес-синтезатор та офлайн-базу «Друг-адвокат».</p>
+          <p>Натисніть, щоб одразу запитати дозволи (камера, мікрофон, GPS) та запустити монолітний захист v5.0.</p>
         </div>
+        <div id="installStatusBanner" class="install-banner hidden"></div>
         <div class="start-buttons">
-          <button type="button" class="btn btn-gold" id="startProtectionBtn">▶ ПОЧАТИ ЗАХИСТ</button>
+          <button type="button" class="btn btn-gold btn-lg" id="startProtectionBtn">▶ ПОЧАТИ ЗАХИСТ</button>
           <button type="button" class="btn btn-outline" id="openAdvocateFromStartBtn">🎙 ДРУГ-АДВОКАТ (ОФЛАЙН-ДІАЛОГ)</button>
-          <button type="button" class="btn btn-outline" id="installPwaBtn">📲 ВСТАНОВИТИ ДЛЯ ANDROID / PWA</button>
-          <button type="button" class="btn btn-outline" id="openQrFromStartBtn">🔗 ВІДКРИТИ НА IPHONE (QR-КОД)</button>
+          <button type="button" class="btn btn-outline" id="installPwaBtn">📲 ВСТАНОВИТИ ДОДАТОК (PWA)</button>
+          <button type="button" class="btn btn-outline" id="openQrFromStartBtn">🔗 ВІДКРИТИ НА СМАРТФОНІ (QR-КОД)</button>
         </div>
       </section>
 
-      <!-- MAIN WORK VIEW -->
+      <!-- MAIN WORK VIEW (Unified single-screen v5.0 flow) -->
       <section id="workView" class="view-section hidden">
         <div class="camera-card">
-          <div class="camera-grid">
-            <div class="camera-slot">
-              <video id="roadVideo" class="camera-video" autoplay playsinline muted></video>
-              <div id="roadCamFallback" class="cam-fallback">Камера 1: Дорога / Співрозмовник</div>
-              <span class="rec-badge"><span class="rec-dot" id="roadRecDot"></span><span id="roadTimerText">00:00</span></span>
-            </div>
-            <div class="camera-slot">
-              <video id="driverVideo" class="camera-video" autoplay playsinline muted></video>
-              <div id="driverCamFallback" class="cam-fallback">Камера 2: Водій</div>
-              <span class="rec-badge"><span class="rec-dot" id="driverRecDot"></span><span id="driverTimerText">00:00</span></span>
-            </div>
+          <div class="camera-viewport">
+            <video id="mainCameraVideo" class="camera-video" autoplay playsinline muted></video>
+            <div id="mainCamFallback" class="cam-fallback">Камера готова — натисніть REC для старту запису</div>
+            <span class="rec-badge"><span class="rec-dot" id="mainRecDot"></span><span id="mainTimerText">00:00</span></span>
           </div>
           <div class="cam-controls-bar">
             <button type="button" class="cam-mini-btn" id="toggleRecBtn">● REC Старт/Стоп</button>
-            <button type="button" class="cam-mini-btn" id="switchRoadCamBtn">⇄ Ракурс 1</button>
+            <button type="button" class="cam-mini-btn" id="switchCamBtn">⇄ Змінити камеру</button>
             <button type="button" class="cam-mini-btn" id="snapEvidenceBtn">📷 Кадр + SHA-256</button>
             <button type="button" class="cam-mini-btn" id="toggleAntistressBtn">🌊 Антистрес: OFF</button>
           </div>
         </div>
 
-        <div class="card card-gold" id="persistentProgressCard">
+        <!-- Monolithic Condition Block (NO checkboxes!) -->
+        <div class="card card-gold" id="monolithicBlockCard">
           <div class="card-header">
-            <span class="card-title" id="stageHeaderTitle">Стартова умова — прогрес</span>
-            <span id="stageProgressCounter" style="font-size:0.78rem; color:#94A3B8;">0 / 3</span>
+            <span class="card-title" id="stageHeaderTitle">Етап 1 — Стартова умова</span>
+            <span id="stageProgressCounter" style="font-size:0.78rem; color:#FACC15; font-weight:700;">0 / 3</span>
           </div>
+
           <div class="question-box">
-            <div class="question-label">Зафіксоване питання / новий співрозмовник:</div>
-            <div class="question-text" id="activeQuestionDisplay">Очікування представлення та підстави зупинки.</div>
+            <div class="question-label">Поточна ситуація / співрозмовник:</div>
+            <div class="question-text" id="activeQuestionDisplay">Натискайте на кожен блок нижче: виконано — зелений, не виконано — залишається червоним.</div>
             <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-outline btn-sm" id="dictateQuestionBtn">🎙 Продублювати питання</button>
+              <button type="button" class="btn btn-outline btn-sm" id="dictateQuestionBtn">🎙 Сказати голосом</button>
               <button type="button" class="btn btn-outline btn-sm" id="newOfficerBtn">👮 Новий співрозмовник (з нуля)</button>
-              <button type="button" class="btn btn-outline btn-sm" id="resetQuestionBtn">↺ До кроку</button>
             </div>
           </div>
-          <div class="step-list" id="stepListContainer"></div>
-          <div class="action-grid-2">
-            <button type="button" class="btn btn-outline" id="askAdvocateBtn">🎙 Запитати голосом</button>
-            <button type="button" class="btn btn-gold" id="acceptConditionBtn">✓ ОК / ДАЛІ</button>
+
+          <!-- Stage 2 Role Choice (shown on stage 2) -->
+          <div id="roleChoiceBox" class="hidden">
+            <p style="font-size:0.82rem; color:#94A3B8; margin-bottom:8px;">Оберіть сценарій, щоб побачити покрокові дії:</p>
+            <div class="choice-grid">
+              <button type="button" class="choice-btn active" id="roleDriverBtn">👤 Якщо порушив я</button>
+              <button type="button" class="choice-btn police" id="rolePoliceBtn">🚨 Якщо порушив поліцейський</button>
+            </div>
           </div>
+
+          <div class="monolithic-list" id="monolithicListContainer"></div>
+
+          <button type="button" class="btn btn-gold btn-lg" id="bigOkNextBtn">✓ ОК, ПРОДОВЖУЄМО</button>
         </div>
 
+        <!-- Quick Legal Scenarios & Articles -->
         <div class="card">
-          <div class="card-header"><span class="card-title">Що може спитати поліцейський або ТЦК</span></div>
+          <div class="card-header"><span class="card-title">Швидкі сценарії (поліція / ТЦК)</span></div>
           <div class="chips-row" id="typicalQuestionsRow"></div>
         </div>
 
@@ -119,9 +123,10 @@
           <button type="button" class="chip" data-open-law="ku63">стаття 63, пункт 1</button>
         </div>
 
+        <!-- Mini Advocate Assistant -->
         <div class="card">
           <div class="card-header">
-            <span class="card-title">Друг-адвокат • Юридичний ШІ-асистент</span>
+            <span class="card-title">Друг-адвокат • Простими словами</span>
             <span id="shieldMicStatus" style="font-size:0.75rem; color:#94A3B8;">Щит-мікрофон: готовий</span>
           </div>
           <div class="tabs-row" role="tablist">
@@ -156,7 +161,6 @@
           </div>
 
           <div class="chat-area" id="advocateChatArea"></div>
-
           <div class="chips-row" id="advocateQuickScenarios" style="margin-top:10px;"></div>
 
           <button type="button" class="advocate-mic-hero" id="advocateHeroMicBtn" title="Натисніть і скажіть своїми словами">🎙</button>
@@ -174,35 +178,77 @@
       <!-- FINISH VIEW -->
       <section id="finishView" class="view-section hidden">
         <div class="card card-gold" style="text-align:center;">
-          <img src="./icons/icon-192.svg" alt="Завершено" width="76" height="76" style="margin-bottom:10px;">
-          <h2 style="color:#FACC15; margin-bottom:6px;">Щасливої дороги!</h2>
+          <img src="./icons/icon-finish-green.svg" alt="Щасливої дороги" width="88" height="88" style="margin-bottom:10px;">
+          <h2 style="color:#FACC15; margin-bottom:6px;">ЩАСЛИВОЇ ДОРОГИ!</h2>
           <p style="font-size:0.88rem; color:#94A3B8; margin-bottom:12px;">Усі умови пройдено • Сесію зафіксовано локально</p>
           <div id="finishSummaryBox" style="text-align:left; background:#0A1322; padding:12px; border-radius:10px; font-size:0.85rem; margin-bottom:12px;"></div>
           <div style="display:flex; flex-direction:column; gap:8px;">
             <button type="button" class="btn btn-gold" id="exportProtocolJsonBtn">💾 Зберегти протокол (JSON / SHA-256)</button>
-            <button type="button" class="btn btn-outline" id="openComplaintModalBtn">⚖️ Шаблон скарги</button>
+            <button type="button" class="btn btn-outline" id="openComplaintModalBtn">⚖️ Оскаржити / Подати скаргу</button>
             <button type="button" class="btn btn-green" id="returnToStartBtn">🔄 На старт (нова поїздка)</button>
           </div>
         </div>
       </section>
 
-      <!-- SETTINGS VIEW -->
+      <!-- FULL v5.0 SETTINGS VIEW -->
       <section id="settingsView" class="view-section hidden">
         <div class="card">
-          <div class="card-header"><span class="card-title">Профіль і адвокат</span></div>
+          <div class="card-header"><span class="card-title">1. Профіль і адвокат</span></div>
           <label class="field-label" for="driverNameInput">ПІБ водія</label>
           <input type="text" id="driverNameInput" class="field-input" placeholder="Введіть ваше ім'я">
           <label class="field-label" for="lawyerPhoneInput">Номер власного адвоката</label>
           <input type="tel" id="lawyerPhoneInput" class="field-input" placeholder="+380...">
-          <button type="button" class="btn btn-gold" id="saveSettingsBtn">💾 Зберегти налаштування</button>
+          <p style="font-size:0.78rem; color:#94A3B8;">Гаряча лінія БПД: 0 800 213 103 (безкоштовно)</p>
         </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">2. Запис і камери</span></div>
+          <div class="setting-row">
+            <div><div class="setting-title">Автостарт запису при вході</div><div class="setting-sub">Запитувати камеру та мікрофон одразу</div></div>
+            <input type="checkbox" id="setAutoRec" class="switch-input" checked>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-title">Зберігати фрагменти локально</div><div class="setting-sub">Журнал та метадані в пам'яті пристрою</div></div>
+            <input type="checkbox" id="setSaveChunks" class="switch-input" checked>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">3. GPS і Google Диск</span></div>
+          <div class="setting-row">
+            <div><div class="setting-title">Постійний GPS-трекінг</div><div class="setting-sub">Запис точних координат у протокол</div></div>
+            <input type="checkbox" id="setGps" class="switch-input" checked>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-title">Офлайн-буферизація</div><div class="setting-sub">Зберігати події при втраті зв'язку</div></div>
+            <input type="checkbox" id="setOfflineBuf" class="switch-input" checked>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">4. Дзвінки, антистрес і голос</span></div>
+          <div class="setting-row">
+            <div><div class="setting-title">Нагадування «Не турбувати»</div><div class="setting-sub">Підказка під час активного запису</div></div>
+            <input type="checkbox" id="setDnd" class="switch-input" checked>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-title">Голосові підказки ШІ (uk-UA)</div><div class="setting-sub">Автоматичне озвучення рекомендацій</div></div>
+            <input type="checkbox" id="setVoiceTts" class="switch-input" checked>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-title">Цифровий підпис SHA-256</div><div class="setting-sub">Криптографічний хеш для кожного запису</div></div>
+            <input type="checkbox" id="setSha256" class="switch-input" checked>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-gold" id="saveSettingsBtn">💾 Зберегти всі налаштування</button>
 
         <div class="card" id="updateSection">
           <div class="card-header">
             <span class="card-title">Оновлення додатку</span>
             <span id="updateBadge" class="update-badge hidden">Нова версія</span>
           </div>
-          <p style="font-size:0.85rem; margin-bottom:6px;">Поточна версія: <strong id="currentVersionLabel">Мій захист v5.2.0</strong></p>
+          <p style="font-size:0.85rem; margin-bottom:6px;">Поточна версія: <strong id="currentVersionLabel">Мій захист v5.0.0</strong></p>
           <p id="updateStatusText" style="font-size:0.82rem; color:#94A3B8; margin-bottom:10px;">
             Оновлення не скидає профіль, номер адвоката та журнал SHA-256.
           </p>
@@ -241,7 +287,7 @@
   <button type="button" class="floating-mic-btn" id="floatingMicBtn" title="Щит-мікрофон (перетягується)">🛡🎙</button>
 
   <footer class="app-footer">
-    © 2026 • Мій захист v5 • Локальна офлайн-фіксація SHA-256
+    © 2026 • Мій захист v5.0 • Локальна офлайн-фіксація SHA-256
   </footer>
 
   <!-- LAW MODAL -->

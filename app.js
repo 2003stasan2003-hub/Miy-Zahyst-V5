@@ -1,6 +1,6 @@
 'use strict';
 
-const CURRENT_VERSION = '5.2.0';
+const CURRENT_VERSION = '5.0.0';
 const SETTINGS_KEY = 'miy_zahyst_v5_settings';
 const LOG_KEY = 'miy_zahyst_v5_journal';
 
@@ -12,45 +12,54 @@ const AI_TABS = {
   court: '«Збережіть відео, хеші SHA-256 та зафіксовані порушення з таймкодами для подання скарги або оскарження.»'
 };
 
-const STAGES = [
-  {
-    title: 'Стартова умова — перша дія',
-    items: [
-      { id: 's1', label: 'Представився (стаття 18, пункт 1)', sub: 'ПІБ, звання, посада, жетон, посвідчення', status: 'active' },
-      { id: 's2', label: 'Назвав підставу зупинки (стаття 35, пункт 1)', sub: 'Конкретна причина з детальним описом', status: 'pending' },
-      { id: 's3', label: 'Надав докази (стаття 251, пункт 1)', sub: 'Фото, відео або матеріали фіксації', status: 'pending' }
-    ]
-  },
-  {
-    title: 'Крок 2 — розгляд та документи',
-    items: [
-      { id: 'r1', label: 'Ознайомлення з матеріалами (стаття 268, пункт 1)', sub: 'Перевірка даних і доказів', status: 'active' },
-      { id: 'r2', label: 'Зауваження та клопотання під запис', sub: 'Фіксація позиції водія', status: 'pending' },
-      { id: 'r3', label: 'Отримання копії з номером і датою', sub: 'Підпис лише в графі ознайомлення/незгоди', status: 'pending' }
-    ]
-  }
+const STAGE1_ITEMS = [
+  { id: 's1', label: 'Представився (стаття 18, пункт 1)', sub: 'ПІБ, звання, посада, жетон, посвідчення', done: false },
+  { id: 's2', label: 'Назвав підставу зупинки (стаття 35, пункт 1)', sub: 'Конкретна причина з детальним описом', done: false },
+  { id: 's3', label: 'Надав докази (стаття 251, пункт 1)', sub: 'Фото, відео або матеріали фіксації', done: false }
+];
+
+const STAGE2_DRIVER_ITEMS = [
+  { id: 'd1', label: 'Пред’явив документи на камеру (ПДР 2.4)', sub: 'Без обов’язкової передачі в руки', done: false },
+  { id: 'd2', label: 'Заявив клопотання про адвоката (ст. 59 КУ)', sub: 'За потреби консультації перед підписом', done: false },
+  { id: 'd3', label: 'Вказав пояснення / зауваження та отримав копію', sub: 'Підпис лише в графі ознайомлення або незгоди', done: false }
+];
+
+const STAGE2_POLICE_ITEMS = [
+  { id: 'p1', label: 'Зафіксовано відмову представлятись або давати докази', sub: 'Чітко проговорено на камеру під запис', done: false },
+  { id: 'p2', label: 'Повідомлено про порушення ст. 18, 35 або 34', sub: 'Незаконний огляд чи вимога вийти без підстав', done: false },
+  { id: 'p3', label: 'Викликано 102 / збережено хеш SHA-256 для скарги', sub: 'Всі дані зафіксовано у журналі', done: false }
 ];
 
 let appState = {
-  stageIndex: 0,
-  stages: JSON.parse(JSON.stringify(STAGES)),
+  stage: 1, // 1 = стартова умова, 2 = якщо порушив я / якщо порушив поліцейський
+  roleMode: 'driver', // 'driver' | 'police'
+  stage1: JSON.parse(JSON.stringify(STAGE1_ITEMS)),
+  stage2Driver: JSON.parse(JSON.stringify(STAGE2_DRIVER_ITEMS)),
+  stage2Police: JSON.parse(JSON.stringify(STAGE2_POLICE_ITEMS)),
   isRecording: false,
-  roadSec: 0,
-  driverSec: 0,
+  recSec: 0,
   recTimer: null,
-  roadFacing: 'environment',
-  roadStream: null,
-  driverStream: null,
+  facingMode: 'environment',
+  stream: null,
   micRecording: false,
   activeTab: 'advice',
-  currentQuestion: '',
   pendingUpdateVersion: null,
   antistressActive: false,
   audioCtx: null,
   antistressOsc: null
 };
 
-let settings = { driverName: '', lawyerPhone: '' };
+let settings = {
+  driverName: '',
+  lawyerPhone: '',
+  autoRec: true,
+  saveChunks: true,
+  gps: true,
+  offlineBuf: true,
+  dnd: true,
+  voiceTts: true,
+  sha256: true
+};
 let journal = [];
 let deferredInstallPrompt = null;
 
@@ -82,13 +91,29 @@ async function computeSha256(text) {
 
 async function addJournalEntry(type, message) {
   const ts = new Date().toISOString();
-  const timer = formatTime(appState.roadSec);
+  const timer = formatTime(appState.recSec);
   let hash = 'offline-hash';
-  try { hash = await computeSha256(`${ts}|${timer}|${type}|${message}`); } catch (e) {}
+  if (settings.sha256) {
+    try { hash = await computeSha256(`${ts}|${timer}|${type}|${message}`); } catch (e) {}
+  }
   journal.unshift({ ts, timer, type, message, sha256: hash });
   saveJournal();
   renderJournal();
   return hash;
+}
+
+/* Request Camera, Mic & GPS Permissions immediately on start */
+async function requestAllPermissionsAndStart() {
+  showView('workView');
+  if (settings.gps && 'geolocation' in navigator) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => addJournalEntry('GPS', `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`),
+      () => {}
+    );
+  }
+  if (!appState.isRecording) {
+    await toggleRecording(true);
+  }
 }
 
 /* Pure JS QR_ENGINE (v1-10) */
@@ -234,6 +259,58 @@ function speakText(text) {
   window.speechSynthesis.speak(u);
 }
 
+/* Monolithic Block Renderer (NO checkboxes!) */
+function getCurrentItems() {
+  if (appState.stage === 1) return appState.stage1;
+  return appState.roleMode === 'police' ? appState.stage2Police : appState.stage2Driver;
+}
+
+function renderMonolithicBlock() {
+  const titleEl = document.getElementById('stageHeaderTitle');
+  const counterEl = document.getElementById('stageProgressCounter');
+  const roleBox = document.getElementById('roleChoiceBox');
+  const nextBtn = document.getElementById('bigOkNextBtn');
+  const list = document.getElementById('monolithicListContainer');
+
+  const items = getCurrentItems();
+  const doneCount = items.filter((i) => i.done).length;
+  counterEl.textContent = `${doneCount} / ${items.length}`;
+
+  if (appState.stage === 1) {
+    titleEl.textContent = 'Етап 1 — Стартова умова';
+    roleBox.classList.add('hidden');
+    nextBtn.textContent = '✓ ОК, ПРОДОВЖУЄМО';
+  } else {
+    titleEl.textContent = appState.roleMode === 'police'
+      ? 'Етап 2 — Якщо порушив поліцейський'
+      : 'Етап 2 — Якщо порушив я';
+    roleBox.classList.remove('hidden');
+    document.getElementById('roleDriverBtn').classList.toggle('active', appState.roleMode === 'driver');
+    document.getElementById('rolePoliceBtn').classList.toggle('active', appState.roleMode === 'police');
+    nextBtn.textContent = '✓ ЗАВЕРШИТИ ТА ЗБЕРЕГТИ';
+  }
+
+  list.innerHTML = '';
+  items.forEach((item) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `mono-row${item.done ? ' done' : ''}`;
+    btn.innerHTML = `
+      <div class="mono-row-top">
+        <span>${item.label}</span>
+        <span class="mono-status-pill">${item.done ? 'Виконано ✓' : 'Не виконано'}</span>
+      </div>
+      <div class="mono-row-sub">${item.sub}</div>
+    `;
+    btn.addEventListener('click', () => {
+      item.done = !item.done;
+      addJournalEntry(item.done ? 'DONE' : 'NOT_DONE', item.label);
+      renderMonolithicBlock();
+    });
+    list.appendChild(btn);
+  });
+}
+
 /* Offline Advocate Chat */
 function appendChatMessage(role, text, lawId = null) {
   const area = document.getElementById('advocateChatArea');
@@ -288,44 +365,9 @@ function renderAdvocateQuickScenarios() {
   cont.innerHTML = '';
   window.LAWS_DB.scenarios.slice(0, 6).forEach((s) => {
     const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chip';
-    b.textContent = s.title;
+    b.type = 'button'; b.className = 'chip'; b.textContent = s.title;
     b.addEventListener('click', () => handleAdvocateQuery(s.trigger));
     cont.appendChild(b);
-  });
-}
-
-/* Main View Renders */
-function renderStage() {
-  const stage = appState.stages[appState.stageIndex];
-  document.getElementById('stageHeaderTitle').textContent = stage.title;
-  const done = stage.items.filter((i) => i.status === 'done' || i.status === 'violation').length;
-  document.getElementById('stageProgressCounter').textContent = `${done} / ${stage.items.length}`;
-  const cont = document.getElementById('stepListContainer');
-  cont.innerHTML = '';
-  stage.items.forEach((item) => {
-    const row = document.createElement('div');
-    row.className = `step-item ${item.status}`;
-    const icon = item.status === 'done' ? '✓' : item.status === 'violation' ? '✕' : '•';
-    const left = document.createElement('div');
-    left.innerHTML = `<div class="step-item-main">${icon} ${item.label}</div><div class="step-item-sub">${item.sub}</div>`;
-    left.addEventListener('click', () => {
-      item.status = item.status === 'done' ? 'active' : 'done';
-      addJournalEntry(item.status === 'done' ? 'DONE' : 'ACTIVE', item.label);
-      renderStage();
-    });
-    const flag = document.createElement('button');
-    flag.type = 'button'; flag.className = 'flag-btn'; flag.textContent = 'Порушення';
-    flag.addEventListener('click', (e) => {
-      e.stopPropagation();
-      item.status = 'violation';
-      addJournalEntry('VIOLATION', `Порушення: ${item.label}`);
-      document.getElementById('advocateAdviceText').textContent = `«Порушення зафіксовано (${formatTime(appState.roadSec)}): ${item.label}.»`;
-      renderStage();
-    });
-    row.append(left, flag);
-    cont.appendChild(row);
   });
 }
 
@@ -337,7 +379,6 @@ function renderTypicalQuestions() {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'chip'; b.textContent = s.title;
     b.addEventListener('click', () => {
-      appState.currentQuestion = s.trigger;
       document.getElementById('activeQuestionDisplay').textContent = `«${s.trigger}»`;
       document.getElementById('advocateAdviceText').textContent = `${s.say}\n\n${s.advice}`;
       addJournalEntry('QUESTION', s.title);
@@ -350,29 +391,27 @@ function renderJournal() {
   const el = document.getElementById('journalListContainer');
   if (!el) return;
   if (!journal.length) { el.innerHTML = '<p style="font-size:0.85rem;color:#94A3B8;">Записів ще немає.</p>'; return; }
-  el.innerHTML = journal.map((e) => `<div class="log-item ${e.type === 'VIOLATION' ? 'violation' : e.type === 'DONE' ? 'done' : ''}"><div><strong>[${e.timer}] ${e.type}</strong> — ${e.message}</div><div style="font-size:0.7rem;color:#94A3B8;word-break:break-all;">SHA-256: ${e.sha256}</div></div>`).join('');
+  el.innerHTML = journal.map((e) => `<div class="log-item ${e.type === 'NOT_DONE' || e.type === 'VIOLATION' ? 'violation' : e.type === 'DONE' ? 'done' : ''}"><div><strong>[${e.timer}] ${e.type}</strong> — ${e.message}</div><div style="font-size:0.7rem;color:#94A3B8;word-break:break-all;">SHA-256: ${e.sha256}</div></div>`).join('');
 }
 
 function renderFinish() {
-  const viol = journal.filter((j) => j.type === 'VIOLATION').length;
+  const doneS1 = appState.stage1.filter((i) => i.done).length;
+  const notDoneS1 = appState.stage1.length - doneS1;
   const last = journal[0] ? journal[0].sha256.slice(0, 20) + '...' : 'немає';
-  document.getElementById('finishSummaryBox').innerHTML = `<div>⏱ Тривалість: <strong>${formatTime(appState.roadSec)}</strong></div><div>📋 Подій: <strong>${journal.length}</strong></div><div>⚠️ Порушень: <strong>${viol}</strong></div><div>🔐 Останній SHA-256: <strong>${last}</strong></div>`;
+  document.getElementById('finishSummaryBox').innerHTML = `<div>⏱ Тривалість: <strong>${formatTime(appState.recSec)}</strong></div><div>✅ Виконано (Етап 1): <strong>${doneS1} / ${appState.stage1.length}</strong></div><div>⚠️ Не виконано: <strong>${notDoneS1}</strong></div><div>📋 Подій у журналі: <strong>${journal.length}</strong></div><div>🔐 Останній SHA-256: <strong>${last}</strong></div>`;
 }
 
-/* Dual Camera + Web Audio Antistress */
-async function startDualCameras() {
+/* Unified Single Camera + Audio */
+async function startCamera() {
   try {
-    appState.roadStream?.getTracks().forEach((t) => t.stop());
-    appState.roadStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: appState.roadFacing }, audio: false });
-    document.getElementById('roadVideo').srcObject = appState.roadStream;
-    document.getElementById('roadCamFallback').classList.add('hidden');
-  } catch (e) {}
-  try {
-    appState.driverStream?.getTracks().forEach((t) => t.stop());
-    appState.driverStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-    document.getElementById('driverVideo').srcObject = appState.driverStream;
-    document.getElementById('driverCamFallback').classList.add('hidden');
-  } catch (e) {}
+    appState.stream?.getTracks().forEach((t) => t.stop());
+    appState.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: appState.facingMode }, audio: true });
+    document.getElementById('mainCameraVideo').srcObject = appState.stream;
+    document.getElementById('mainCamFallback').classList.add('hidden');
+  } catch (e) {
+    document.getElementById('mainCamFallback').classList.remove('hidden');
+    document.getElementById('mainCamFallback').textContent = 'Надайте доступ до камери та мікрофона в браузері.';
+  }
 }
 
 function syncUpdateGuard() {
@@ -391,23 +430,22 @@ function syncUpdateGuard() {
   }
 }
 
-function toggleRecording() {
-  appState.isRecording = !appState.isRecording;
-  const rDot = document.getElementById('roadRecDot');
-  const dDot = document.getElementById('driverRecDot');
+async function toggleRecording(forceStart = false) {
+  appState.isRecording = forceStart ? true : !appState.isRecording;
+  const dot = document.getElementById('mainRecDot');
   if (appState.isRecording) {
-    rDot.classList.add('active'); dDot.classList.add('active');
-    startDualCameras();
-    appState.recTimer = setInterval(() => {
-      appState.roadSec += 1; appState.driverSec += 1;
-      document.getElementById('roadTimerText').textContent = formatTime(appState.roadSec);
-      document.getElementById('driverTimerText').textContent = formatTime(appState.driverSec);
-    }, 1000);
-    addJournalEntry('REC', 'Двокамерний запис розпочато');
-  } else {
-    rDot.classList.remove('active'); dDot.classList.remove('active');
+    dot.classList.add('active');
+    await startCamera();
     clearInterval(appState.recTimer);
-    addJournalEntry('REC', 'Двокамерний запис зупинено');
+    appState.recTimer = setInterval(() => {
+      appState.recSec += 1;
+      document.getElementById('mainTimerText').textContent = formatTime(appState.recSec);
+    }, 1000);
+    addJournalEntry('REC', 'Запис камери та мікрофона розпочато');
+  } else {
+    dot.classList.remove('active');
+    clearInterval(appState.recTimer);
+    addJournalEntry('REC', 'Запис зупинено');
   }
   syncUpdateGuard();
 }
@@ -500,43 +538,59 @@ function enableDraggableMic() {
   });
 }
 
+function syncSettingsUI() {
+  document.getElementById('driverNameInput').value = settings.driverName;
+  document.getElementById('lawyerPhoneInput').value = settings.lawyerPhone;
+  document.getElementById('setAutoRec').checked = settings.autoRec;
+  document.getElementById('setSaveChunks').checked = settings.saveChunks;
+  document.getElementById('setGps').checked = settings.gps;
+  document.getElementById('setOfflineBuf').checked = settings.offlineBuf;
+  document.getElementById('setDnd').checked = settings.dnd;
+  document.getElementById('setVoiceTts').checked = settings.voiceTts;
+  document.getElementById('setSha256').checked = settings.sha256;
+}
+
+function showInstallBanner(msg) {
+  const b = document.getElementById('installStatusBanner');
+  if (!b) return;
+  b.textContent = msg;
+  b.classList.remove('hidden');
+}
+
 function bindEvents() {
   document.getElementById('brandHomeBtn').addEventListener('click', () => showView('workView'));
   document.getElementById('openMenuBtn').addEventListener('click', openDrawer);
   document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
   document.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.nav)));
 
-  const startFn = () => { showView('workView'); if (!appState.isRecording) toggleRecording(); };
-  document.getElementById('startProtectionCard').addEventListener('click', startFn);
-  document.getElementById('startProtectionBtn').addEventListener('click', startFn);
+  document.getElementById('startProtectionCard').addEventListener('click', requestAllPermissionsAndStart);
+  document.getElementById('startProtectionBtn').addEventListener('click', requestAllPermissionsAndStart);
   document.getElementById('openAdvocateFromStartBtn').addEventListener('click', () => showView('advocateView'));
-  document.getElementById('askAdvocateBtn').addEventListener('click', () => showView('advocateView'));
   document.getElementById('openFullAdvocateBtn').addEventListener('click', () => showView('advocateView'));
 
-  document.getElementById('toggleRecBtn').addEventListener('click', toggleRecording);
-  document.getElementById('switchRoadCamBtn').addEventListener('click', () => {
-    appState.roadFacing = appState.roadFacing === 'environment' ? 'user' : 'environment';
-    startDualCameras();
+  document.getElementById('toggleRecBtn').addEventListener('click', () => toggleRecording());
+  document.getElementById('switchCamBtn').addEventListener('click', () => {
+    appState.facingMode = appState.facingMode === 'environment' ? 'user' : 'environment';
+    startCamera();
   });
   document.getElementById('snapEvidenceBtn').addEventListener('click', async () => {
     const h = await addJournalEntry('SNAP', 'Кадр-доказ зафіксовано');
-    alert(`Кадр зафіксовано. SHA-256: ${h.slice(0, 18)}...`);
+    document.getElementById('activeQuestionDisplay').textContent = `Кадр збережено. SHA-256: ${h.slice(0, 18)}...`;
   });
   document.getElementById('toggleAntistressBtn').addEventListener('click', toggleAntistress);
 
   document.getElementById('newOfficerBtn').addEventListener('click', () => {
-    appState.stages[appState.stageIndex].items.forEach((i, idx) => { i.status = idx === 0 ? 'active' : 'pending'; });
+    appState.stage = 1;
+    appState.stage1.forEach((i) => { i.done = false; });
     document.getElementById('activeQuestionDisplay').textContent = 'Новий співрозмовник — стартова умова діє з нуля.';
     addJournalEntry('NEW_OFFICER', 'Скидання стартової умови для нового співрозмовника');
-    renderStage();
+    renderMonolithicBlock();
   });
 
   document.getElementById('dictateQuestionBtn').addEventListener('click', () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      const q = `Питання під запис #${journal.length + 1}`;
-      document.getElementById('activeQuestionDisplay').textContent = q;
-      addJournalEntry('MIC_Q', q);
+      document.getElementById('activeQuestionDisplay').textContent = 'Голосовий ввід не підтримується в цьому браузері — оберіть сценарій нижче.';
       return;
     }
     const r = new SR(); r.lang = 'uk-UA';
@@ -548,18 +602,24 @@ function bindEvents() {
     r.start();
   });
 
-  document.getElementById('resetQuestionBtn').addEventListener('click', () => {
-    appState.currentQuestion = '';
-    document.getElementById('activeQuestionDisplay').textContent = 'Очікування представлення та підстави зупинки.';
+  document.getElementById('roleDriverBtn').addEventListener('click', () => {
+    appState.roleMode = 'driver';
+    renderMonolithicBlock();
+  });
+  document.getElementById('rolePoliceBtn').addEventListener('click', () => {
+    appState.roleMode = 'police';
+    renderMonolithicBlock();
   });
 
-  document.getElementById('acceptConditionBtn').addEventListener('click', () => {
-    if (appState.stageIndex < appState.stages.length - 1) {
-      appState.stageIndex += 1;
-      addJournalEntry('STEP', `Перехід до: ${appState.stages[appState.stageIndex].title}`);
-      renderStage();
+  document.getElementById('bigOkNextBtn').addEventListener('click', () => {
+    if (appState.stage === 1) {
+      const anyNotDone = appState.stage1.some((i) => !i.done);
+      appState.stage = 2;
+      appState.roleMode = anyNotDone ? 'police' : 'driver';
+      addJournalEntry('STAGE_NEXT', anyNotDone ? 'Перехід до Етапу 2 (Порушив поліцейський)' : 'Перехід до Етапу 2 (Усі умови виконано)');
+      renderMonolithicBlock();
     } else {
-      if (appState.isRecording) toggleRecording();
+      if (appState.isRecording) toggleRecording(false);
       showView('finishView');
     }
   });
@@ -594,8 +654,7 @@ function bindEvents() {
       hint.textContent = 'Голосове розпізнавання недоступне — введіть текст або натисніть сценарій вище.';
       return;
     }
-    const r = new SR();
-    r.lang = 'uk-UA';
+    const r = new SR(); r.lang = 'uk-UA';
     btn.classList.add('listening');
     hint.textContent = 'Слухаю... говоріть своїми словами';
     r.onresult = (e) => {
@@ -628,7 +687,7 @@ function bindEvents() {
   document.getElementById('closeSosModalBtn').addEventListener('click', () => document.getElementById('sosModal').classList.add('hidden'));
   document.getElementById('saveClipBeforeCallBtn').addEventListener('click', async () => {
     const h = await addJournalEntry('CLIP', 'Збережено сегмент запису перед дзвінком 102');
-    alert(`Сегмент зафіксовано. SHA-256: ${h.slice(0, 18)}...`);
+    document.getElementById('activeQuestionDisplay').textContent = `Сегмент зафіксовано. SHA-256: ${h.slice(0, 18)}...`;
   });
 
   const openQr = () => {
@@ -641,7 +700,7 @@ function bindEvents() {
   document.getElementById('drawerOpenQrBtn').addEventListener('click', () => { closeDrawer(); openQr(); });
   document.getElementById('openQrFromStartBtn').addEventListener('click', openQr);
   document.getElementById('closeQrModalBtn').addEventListener('click', () => document.getElementById('qrShareModal').classList.add('hidden'));
-  document.getElementById('copyQrUrlBtn').addEventListener('click', () => { navigator.clipboard?.writeText(window.location.href); alert('URL скопійовано.'); });
+  document.getElementById('copyQrUrlBtn').addEventListener('click', () => { navigator.clipboard?.writeText(window.location.href); showInstallBanner('URL скопійовано в буфер обміну.'); });
   document.getElementById('downloadQrPngBtn').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = document.getElementById('modalQrCanvas').toDataURL('image/png');
@@ -651,7 +710,7 @@ function bindEvents() {
 
   document.getElementById('saveShaSnapshotBtn').addEventListener('click', async () => {
     const h = await addJournalEntry('SHA256', 'Ручна фіксація протоколу');
-    alert(`SHA-256: ${h.slice(0, 20)}...`);
+    document.getElementById('activeQuestionDisplay').textContent = `Зафіксовано SHA-256: ${h.slice(0, 20)}...`;
   });
 
   const exportJson = () => {
@@ -665,43 +724,80 @@ function bindEvents() {
   document.getElementById('exportLogFromViewBtn').addEventListener('click', exportJson);
 
   document.getElementById('returnToStartBtn').addEventListener('click', () => {
-    appState.stageIndex = 0; appState.stages = JSON.parse(JSON.stringify(STAGES)); appState.roadSec = 0; appState.driverSec = 0;
-    renderStage(); showView('startView');
+    appState.stage = 1;
+    appState.stage1 = JSON.parse(JSON.stringify(STAGE1_ITEMS));
+    appState.stage2Driver = JSON.parse(JSON.stringify(STAGE2_DRIVER_ITEMS));
+    appState.stage2Police = JSON.parse(JSON.stringify(STAGE2_POLICE_ITEMS));
+    appState.recSec = 0;
+    document.getElementById('mainTimerText').textContent = '00:00';
+    renderMonolithicBlock();
+    showView('startView');
   });
 
   document.getElementById('openComplaintModalBtn').addEventListener('click', () => {
-    const v = journal.filter((j) => j.type === 'VIOLATION').map((x) => `- [${x.timer}] ${x.message}`).join('\n');
-    document.getElementById('complaintTextArea').value = `СКАРГА\nВодій: ${settings.driverName || '___________'}\nПорушення:\n${v || '- Зафіксовано у журналі SHA-256'}`;
+    const v = journal.filter((j) => j.type === 'NOT_DONE' || j.type === 'VIOLATION').map((x) => `- [${x.timer}] ${x.message}`).join('\n');
+    document.getElementById('complaintTextArea').value = `СКАРГА\nВодій: ${settings.driverName || '___________'}\nЗафіксовано:\n${v || '- Деталі у журналі SHA-256'}`;
     document.getElementById('complaintModal').classList.remove('hidden');
   });
   document.getElementById('closeComplaintModalBtn').addEventListener('click', () => document.getElementById('complaintModal').classList.add('hidden'));
-  document.getElementById('copyComplaintBtn').addEventListener('click', () => { navigator.clipboard?.writeText(document.getElementById('complaintTextArea').value); alert('Скаргу скопійовано.'); });
+  document.getElementById('copyComplaintBtn').addEventListener('click', () => { navigator.clipboard?.writeText(document.getElementById('complaintTextArea').value); });
 
   document.getElementById('saveSettingsBtn').addEventListener('click', () => {
     settings.driverName = document.getElementById('driverNameInput').value.trim();
     settings.lawyerPhone = document.getElementById('lawyerPhoneInput').value.trim();
-    saveSettings(); alert('Налаштування збережено.');
+    settings.autoRec = document.getElementById('setAutoRec').checked;
+    settings.saveChunks = document.getElementById('setSaveChunks').checked;
+    settings.gps = document.getElementById('setGps').checked;
+    settings.offlineBuf = document.getElementById('setOfflineBuf').checked;
+    settings.dnd = document.getElementById('setDnd').checked;
+    settings.voiceTts = document.getElementById('setVoiceTts').checked;
+    settings.sha256 = document.getElementById('setSha256').checked;
+    saveSettings();
+    showView('workView');
   });
 
   document.getElementById('checkUpdateBtn').addEventListener('click', checkForUpdates);
   document.getElementById('applyAppUpdateBtn').addEventListener('click', applyAppUpdate);
 
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstallPrompt = e; });
+  /* Native PWA Install Handler (NO alert fallback!) */
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const btn = document.getElementById('installPwaBtn');
+    btn.textContent = '📲 ВСТАНОВИТИ ДОДАТОК ЗАРАЗ';
+    showInstallBanner('Додаток готовий до нативного встановлення на пристрій.');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    const btn = document.getElementById('installPwaBtn');
+    btn.textContent = '✓ ДОДАТОК ВСТАНОВЛЕНО';
+    btn.disabled = true;
+    showInstallBanner('«Мій захист v5» успішно встановлено на ваш пристрій.');
+  });
+
   document.getElementById('installPwaBtn').addEventListener('click', async () => {
-    if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); deferredInstallPrompt = null; }
-    else alert('Використайте «Додати на головний екран» у меню браузера.');
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (outcome === 'accepted') showInstallBanner('Встановлення запущено...');
+    } else if (window.matchMedia('(display-mode: standalone)').matches) {
+      showInstallBanner('Додаток уже встановлено та запущено в режимі PWA.');
+    } else {
+      showInstallBanner('Для встановлення відкрийте сайт у Chrome/Safari через HTTPS — браузер автоматично активує кнопку встановлення.');
+    }
   });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   loadStorage();
-  document.getElementById('driverNameInput').value = settings.driverName;
-  document.getElementById('lawyerPhoneInput').value = settings.lawyerPhone;
+  syncSettingsUI();
   document.getElementById('advocateAdviceText').textContent = AI_TABS.advice;
   renderTypicalQuestions();
   renderAdvocateQuickScenarios();
   appendChatMessage('lawyer', 'Я працюю локально без інтернету. Натисніть мікрофон або оберіть ситуацію — я дам спокійну відповідь і точну норму закону.', 'np18');
-  renderStage();
+  renderMonolithicBlock();
   renderJournal();
   bindEvents();
   enableDraggableMic();

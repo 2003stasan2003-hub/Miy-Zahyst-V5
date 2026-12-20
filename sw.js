@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v5.2.0';
+const CACHE_VERSION = 'v5.0.0';
 const CACHE_NAME = `miy-zahyst-${CACHE_VERSION}`;
 const APP_ASSETS = [
   './',
@@ -8,7 +8,8 @@ const APP_ASSETS = [
   './app.js',
   './manifest.json',
   './icons/icon-192.svg',
-  './icons/icon-512.svg'
+  './icons/icon-512.svg',
+  './icons/icon-finish-green.svg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -48,7 +49,7 @@ self.addEventListener('fetch', (event) => {
       fetch(event.request, { cache: 'no-store' }).catch(
         () =>
           new Response(
-            JSON.stringify({ version: '5.2.0', build: 'offline-local' }),
+            JSON.stringify({ version: '5.0.0', build: 'offline-local' }),
             { headers: { 'Content-Type': 'application/json' } }
           )
       )
