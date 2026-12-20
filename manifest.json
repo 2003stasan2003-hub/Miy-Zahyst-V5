@@ -1,7 +1,7 @@
 {
-  "name": "Мій захист v5",
-  "short_name": "Мій захист v5",
-  "description": "Правовий щит водія • Офлайн-фіксація, SHA-256 протокол та юридичний супровід.",
+  "name": "Мій захист V5 — Мобільна Безпека",
+  "short_name": "Мій захист V5",
+  "description": "Автономний офлайн-PWA помічник водія: двокамерна фіксація, SHA-256, закони України та ШІ-адвокат.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -11,22 +11,26 @@
   "lang": "uk-UA",
   "icons": [
     {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
       "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "./icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
     }
   ]
 }

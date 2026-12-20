@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: miy-zakhyst-v5
+    env: static
+    staticPublishPath: ./
+    headers:
+      - path: /*
+        name: Service-Worker-Allowed
+        value: /
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
